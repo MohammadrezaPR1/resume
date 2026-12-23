@@ -1,60 +1,66 @@
 import { motion } from 'framer-motion';
 import { Briefcase } from 'lucide-react';
 
-const Experience = () => {
+const Experience = ({ experiences = [] }) => {
   return (
-    <section id="experience" className="py-20 px-6 relative">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-16">
-          <h2 className="text-3xl md:text-5xl font-bold mb-4 text-white">
-            Professional <span className="text-gradient">Experience</span>
+    <div>
+      <div>
+        <div className="mb-12">
+          <p className="text-xs font-mono-label uppercase tracking-widest text-accent mb-2">
+            02 / Career
+          </p>
+          <h2 className="text-3xl md:text-4xl font-bold text-text-primary tracking-tight">
+            Professional Experience
           </h2>
         </div>
 
-        <div className="relative">
-          {/* Vertical Timeline Line */}
-          <div className="absolute left-0 md:left-8 top-0 bottom-0 w-px bg-gray-800" />
-
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="relative pl-8 md:pl-24"
-          >
-            {/* Timeline Dot */}
-            <div className="absolute left-[-5px] md:left-[27px] top-2 w-3 h-3 bg-brand-blue rounded-full shadow-[0_0_10px_#00f0ff]" />
-            
-            <div className="glass-panel p-8">
-              <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4">
+        <div className="space-y-6">
+          {experiences.map((exp, idx) => (
+            <motion.div
+              key={exp.id || idx}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.45, delay: idx * 0.05 }}
+              className="matte-card p-6 md:p-8"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border-subtle">
                 <div>
-                  <h3 className="text-2xl font-bold text-white">AI Engineer</h3>
-                  <p className="text-brand-green text-lg font-medium">Samim Engineering Group</p>
+                  <h3 className="text-xl font-semibold text-text-primary">{exp.role_en}</h3>
+                  <p className="text-sm text-accent font-medium mt-1">
+                    {exp.company_en}
+                  </p>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-800/50 border border-gray-700 text-sm text-gray-300">
-                  <Briefcase size={16} />
-                  Oct 2025 – Present
-                </div>
+                {exp.period && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-canvas border border-border-subtle text-xs font-mono-label text-text-secondary self-start sm:self-auto">
+                    <Briefcase size={14} className="text-text-muted" />
+                    <span>{exp.period}</span>
+                  </div>
+                )}
               </div>
 
-              <ul className="space-y-4 text-gray-400 mt-6">
-                <li className="flex items-start gap-3">
-                  <div className="mt-2 w-1.5 h-1.5 bg-brand-blue rounded-full shrink-0" />
-                  <p><strong className="text-gray-200 font-semibold">Design and Development:</strong> Building and optimizing Large Language Models (LLMs) and conversational AI systems.</p>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="mt-2 w-1.5 h-1.5 bg-brand-blue rounded-full shrink-0" />
-                  <p><strong className="text-gray-200 font-semibold">Chatbot Implementation:</strong> Developing intelligent chatbots with a focus on natural language understanding and seamless user interaction.</p>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="mt-2 w-1.5 h-1.5 bg-brand-blue rounded-full shrink-0" />
-                  <p><strong className="text-gray-200 font-semibold">Solution Architecting:</strong> Creating end-to-end AI pipelines for real-world applications and automated workflows.</p>
-                </li>
-              </ul>
-            </div>
-          </motion.div>
+              {Array.isArray(exp.bullets_en) && exp.bullets_en.length > 0 && (
+                <ul className="mt-6 space-y-3.5 text-sm sm:text-base text-text-secondary leading-relaxed">
+                  {exp.bullets_en.map((b, bIdx) => (
+                    <li key={bIdx} className="flex items-start gap-3">
+                      <span className="mt-2 w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+                      <span>
+                        {b.label && (
+                          <strong className="text-text-primary font-medium">
+                            {b.label}:{' '}
+                          </strong>
+                        )}
+                        {b.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.div>
+          ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 };
 

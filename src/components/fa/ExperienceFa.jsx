@@ -1,60 +1,69 @@
 import { motion } from 'framer-motion';
 import { Briefcase } from 'lucide-react';
 
-const ExperienceFa = () => {
+const ExperienceFa = ({ experiences = [] }) => {
   return (
-    <section id="experience" className="py-20 px-6 relative">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-16">
-          <h2 className="text-3xl md:text-5xl font-bold mb-4 text-white">
-            سوابق <span className="text-gradient">شغلی</span>
+    <div>
+      <div>
+        <div className="mb-12">
+          <p className="text-xs font-mono-label uppercase tracking-widest text-accent mb-2" dir="ltr">
+            02 / Career
+          </p>
+          <h2 className="text-3xl md:text-4xl font-bold text-text-primary">
+            سوابق شغلی
           </h2>
         </div>
 
-        <div className="relative">
-          {/* Vertical Timeline Line */}
-          <div className="absolute right-0 md:right-8 top-0 bottom-0 w-px bg-gray-800" />
-
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="relative pr-8 md:pr-24"
-          >
-            {/* Timeline Dot */}
-            <div className="absolute right-[-5px] md:right-[27px] top-2 w-3 h-3 bg-brand-blue rounded-full shadow-[0_0_10px_#00f0ff]" />
-            
-            <div className="glass-panel p-8 rounded-2xl">
-              <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4">
+        <div className="space-y-6">
+          {experiences.map((exp, idx) => (
+            <motion.div
+              key={exp.id || idx}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.45, delay: idx * 0.05 }}
+              className="matte-card p-6 md:p-8"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border-subtle">
                 <div>
-                  <h3 className="text-2xl font-bold text-white">مهندس هوش مصنوعی</h3>
-                  <p className="text-brand-green text-lg font-medium">گروه مهندسی صمیم</p>
+                  <h3 className="text-xl font-semibold text-text-primary">{exp.role_fa}</h3>
+                  <p className="text-sm text-accent font-medium mt-1">
+                    {exp.company_fa}
+                  </p>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-800/50 border border-gray-700 text-sm text-gray-300" dir="ltr">
-                  <Briefcase size={16} />
-                  <span>Oct 2025 – Present</span>
-                </div>
+                {exp.period && (
+                  <div
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-canvas border border-border-subtle text-xs font-mono-label text-text-secondary self-start sm:self-auto"
+                    dir="ltr"
+                  >
+                    <Briefcase size={14} className="text-text-muted" />
+                    <span>{exp.period}</span>
+                  </div>
+                )}
               </div>
 
-              <ul className="space-y-4 text-gray-400 mt-6 text-justify">
-                <li className="flex items-start gap-3">
-                  <div className="mt-2 w-1.5 h-1.5 bg-brand-blue rounded-full shrink-0" />
-                  <p><strong className="text-gray-200 font-semibold">طراحی و توسعه:</strong> ساخت و بهینه‌سازی مدل‌های زبانی بزرگ (LLMs) و سیستم‌های هوش مصنوعی مکالمه‌محور.</p>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="mt-2 w-1.5 h-1.5 bg-brand-blue rounded-full shrink-0" />
-                  <p><strong className="text-gray-200 font-semibold">پیاده‌سازی چت‌بات:</strong> توسعه چت‌بات‌های هوشمند با تمرکز بر درک زبان طبیعی (NLU) و تعامل روان با کاربر.</p>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="mt-2 w-1.5 h-1.5 bg-brand-blue rounded-full shrink-0" />
-                  <p><strong className="text-gray-200 font-semibold">معماری سیستم:</strong> ایجاد پایپ‌لاین‌های (Pipelines) جامع هوش مصنوعی برای کاربردهای عملیاتی و خودکارسازی فرآیندها.</p>
-                </li>
-              </ul>
-            </div>
-          </motion.div>
+              {Array.isArray(exp.bullets_fa) && exp.bullets_fa.length > 0 && (
+                <ul className="mt-6 space-y-3.5 text-sm sm:text-base text-text-secondary leading-relaxed">
+                  {exp.bullets_fa.map((b, bIdx) => (
+                    <li key={bIdx} className="flex items-start gap-3">
+                      <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+                      <span>
+                        {b.label && (
+                          <strong className="text-text-primary font-medium">
+                            {b.label}:{' '}
+                          </strong>
+                        )}
+                        {b.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.div>
+          ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 };
 

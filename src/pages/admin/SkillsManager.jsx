@@ -1,190 +1,244 @@
 import { useState } from 'react';
-import { Plus, Trash2, Edit2, Save, X } from 'lucide-react';
+import { Plus, Edit2, Save, Brain, Database, Server, Layout } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import {
+  AdminModal,
+  TagInput,
+  SafeDeleteButton,
+  fieldInputCls,
+  fieldLabelCls,
+} from './AdminUI';
 
-const inputCls =
-  'w-full px-3 py-2 rounded-lg bg-canvas border border-border-subtle text-sm text-text-primary focus:outline-none focus:border-accent';
+const iconMap = {
+  brain: <Brain size={16} className="text-accent" />,
+  database: <Database size={16} className="text-sage" />,
+  server: <Server size={16} className="text-sand" />,
+  layout: <Layout size={16} className="text-text-secondary" />,
+};
 
 const emptyGroup = {
   title_en: '',
   title_fa: '',
   icon_key: 'brain',
-  skills_text: '',
+  skills: [],
   sort_order: 1,
 };
 
-const SkillsManager = ({ data, onSaved }) => {
+const SkillsManager = ({ data, onSaved, notify }) => {
+  const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(emptyGroup);
   const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!supabase) return;
-
-    const skills = form.skills_text
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const payload = {
-      title_en: form.title_en,
-      title_fa: form.title_fa,
-      icon_key: form.icon_key,
-      skills,
-      sort_order: Number(form.sort_order) || 1,
-    };
-
-    if (editingId) {
-      await supabase.from('skill_groups').update(payload).eq('id', editingId);
-    } else {
-      await supabase.from('skill_groups').insert([payload]);
-    }
-
-    setForm(emptyGroup);
+  const openCreate = () => {
     setEditingId(null);
-    onSaved();
+    setForm({
+      ...emptyGroup,
+      sort_order: (data.skillGroups?.length || 0) + 1,
+    });
+    setModalOpen(true);
   };
 
-  const handleEdit = (group) => {
+  const openEdit = (group) => {
     setEditingId(group.id);
     setForm({
       title_en: group.title_en || '',
       title_fa: group.title_fa || '',
       icon_key: group.icon_key || 'brain',
-      skills_text: (group.skills || []).join(', '),
+      skills: Array.isArray(group.skills) ? group.skills : [],
       sort_order: group.sort_order || 1,
     });
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setSaving(true);
+
+    const payload = {
+      title_en: form.title_en,
+      title_fa: form.title_fa,
+      icon_key: form.icon_key,
+      skills: form.skills,
+      sort_order: Number(form.sort_order) || 1,
+    };
+
+    const res = editingId
+      ? await supabase.from('skill_groups').update(payload).eq('id', editingId)
+      : await supabase.from('skill_groups').insert([payload]);
+
+    setSaving(false);
+    if (res.error) {
+      notify(`خطا در ذخیره مهارت‌ها: ${res.error.message}`, 'error');
+      return;
+    }
+
+    setModalOpen(false);
+    notify(editingId ? 'دسته مهارت بروزرسانی شد.' : 'دسته مهارت جدید اضافه شد.');
+    onSaved();
   };
 
   const handleDelete = async (id) => {
     if (!supabase) return;
-    await supabase.from('skill_groups').delete().eq('id', id);
+    const { error } = await supabase.from('skill_groups').delete().eq('id', id);
+    if (error) {
+      notify(`خطا در حذف: ${error.message}`, 'error');
+      return;
+    }
+    notify('دسته مهارت حذف شد.');
     onSaved();
   };
 
   return (
-    <div className="space-y-8">
-      <form onSubmit={handleSubmit} className="matte-card p-6 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
-          <h2 className="text-lg font-bold text-text-primary">
-            {editingId ? 'ویرایش دسته مهارت' : 'افزودن دسته مهارت جدید'}
-          </h2>
-          {editingId && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setForm(emptyGroup);
-              }}
-              className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-primary"
-            >
-              <X size={14} /> انصراف
-            </button>
-          )}
+    <div className="space-y-5">
+      {/* Toolbar */}
+      <div className="matte-card p-4 flex items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-text-primary">دسته‌بندی مهارت‌ها</p>
+          <p className="text-xs text-text-secondary">
+            مهارت‌ها در ۴ کارت مجزا در بخش Technical Stack نمایش داده می‌شوند.
+          </p>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input
-            placeholder="عنوان دسته (فارسی — مثلاً هوش مصنوعی و NLP)"
-            className={inputCls}
-            value={form.title_fa}
-            onChange={(e) => setForm({ ...form, title_fa: e.target.value })}
-            required
-          />
-          <input
-            dir="ltr"
-            placeholder="Group Title (EN — e.g. AI & NLP)"
-            className={inputCls}
-            value={form.title_en}
-            onChange={(e) => setForm({ ...form, title_en: e.target.value })}
-            required
-          />
-          <select
-            className={inputCls}
-            value={form.icon_key}
-            onChange={(e) => setForm({ ...form, icon_key: e.target.value })}
-          >
-            <option value="brain">آیکون Brain (AI &amp; NLP)</option>
-            <option value="database">آیکون Database (ML &amp; Data)</option>
-            <option value="server">آیکون Server (Backend)</option>
-            <option value="layout">آیکون Layout (Frontend)</option>
-          </select>
-          <input
-            type="number"
-            placeholder="ترتیب نمایش"
-            className={inputCls}
-            value={form.sort_order}
-            onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-xs text-text-muted">
-            مهارت‌ها را با کاما ( , ) جدا کنید:
-          </label>
-          <textarea
-            rows={3}
-            dir="ltr"
-            placeholder="PyTorch, TensorFlow, FastAPI, React.js, Tailwind CSS"
-            className={inputCls}
-            value={form.skills_text}
-            onChange={(e) => setForm({ ...form, skills_text: e.target.value })}
-            required
-          />
-        </div>
-
         <button
-          type="submit"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-text-primary text-canvas text-xs font-medium hover:bg-text-primary/90"
+          type="button"
+          onClick={openCreate}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-text-primary text-canvas text-xs sm:text-sm font-medium hover:bg-text-primary/90 shrink-0"
         >
-          {editingId ? <Save size={14} /> : <Plus size={14} />}
-          {editingId ? 'ذخیره تغییرات' : 'افزودن دسته مهارت'}
+          <Plus size={15} />
+          <span>دسته جدید</span>
         </button>
-      </form>
+      </div>
 
-      <div className="matte-card p-6 space-y-4">
-        <h3 className="text-base font-bold text-text-primary">
-          دسته‌بندی‌های فعلی ({(data.skillGroups || []).length})
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(data.skillGroups || []).map((group) => (
-            <div
-              key={group.id}
-              className="p-4 rounded-lg bg-canvas border border-border-subtle space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-text-primary">{group.title_fa}</p>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(group)}
-                    className="p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-surface"
-                  >
-                    <Edit2 size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(group.id)}
-                    className="p-1.5 rounded-md text-text-muted hover:text-red-600 hover:bg-surface"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+      {/* Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {(data.skillGroups || []).map((group) => (
+          <div key={group.id} className="matte-card matte-card-hover flex flex-col">
+            <div className="p-5 flex items-center justify-between gap-3 border-b border-border-subtle">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-lg bg-canvas border border-border-subtle shrink-0">
+                  {iconMap[group.icon_key] || iconMap.brain}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-text-primary truncate">
+                    {group.title_fa}
+                  </h3>
+                  <p className="text-[11px] font-mono-label text-text-muted truncate" dir="ltr">
+                    {group.title_en}
+                  </p>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-1.5" dir="ltr">
-                {(group.skills || []).map((s) => (
-                  <span
-                    key={s}
-                    className="px-2 py-0.5 text-[11px] font-mono-label bg-surface border border-border-subtle rounded text-text-secondary"
-                  >
-                    {s}
-                  </span>
-                ))}
-              </div>
+              <span className="text-[11px] font-mono-label text-text-muted shrink-0">
+                {(group.skills || []).length} skills
+              </span>
             </div>
-          ))}
-        </div>
+
+            <div className="p-5 flex flex-wrap gap-1.5 flex-1" dir="ltr">
+              {(group.skills || []).map((s) => (
+                <span
+                  key={s}
+                  className="px-2.5 py-1 rounded-md bg-canvas border border-border-subtle text-xs font-mono-label text-text-secondary"
+                >
+                  {s}
+                </span>
+              ))}
+            </div>
+
+            <div className="px-4 py-3 border-t border-border-subtle bg-canvas/50 flex items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => openEdit(group)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface border border-transparent hover:border-border-subtle transition-colors"
+              >
+                <Edit2 size={13} />
+                <span>ویرایش</span>
+              </button>
+              <SafeDeleteButton onConfirm={() => handleDelete(group.id)} />
+            </div>
+          </div>
+        ))}
       </div>
+
+      {/* Modal */}
+      <AdminModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? 'ویرایش دسته مهارت' : 'افزودن دسته مهارت جدید'}
+        subtitle="عنوان فارسی/انگلیسی و لیست مهارت‌های این دسته را وارد کنید."
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={fieldLabelCls}>عنوان دسته (فارسی)</label>
+              <input
+                className={fieldInputCls}
+                value={form.title_fa}
+                onChange={(e) => setForm({ ...form, title_fa: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <label className={fieldLabelCls}>Group Title (EN)</label>
+              <input
+                dir="ltr"
+                className={fieldInputCls}
+                value={form.title_en}
+                onChange={(e) => setForm({ ...form, title_en: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <label className={fieldLabelCls}>آیکون</label>
+              <select
+                className={fieldInputCls}
+                value={form.icon_key}
+                onChange={(e) => setForm({ ...form, icon_key: e.target.value })}
+              >
+                <option value="brain">Brain (AI &amp; NLP)</option>
+                <option value="database">Database (ML &amp; Data)</option>
+                <option value="server">Server (Backend)</option>
+                <option value="layout">Layout (Frontend)</option>
+              </select>
+            </div>
+            <div>
+              <label className={fieldLabelCls}>ترتیب نمایش</label>
+              <input
+                type="number"
+                className={fieldInputCls}
+                value={form.sort_order}
+                onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={fieldLabelCls}>لیست مهارت‌ها (تایپ کن و Enter بزن)</label>
+            <TagInput
+              tags={form.skills}
+              onChange={(skills) => setForm({ ...form, skills })}
+              placeholder="PyTorch, FastAPI, React.js..."
+            />
+          </div>
+
+          <div className="pt-4 border-t border-border-subtle flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="px-4 py-2 rounded-lg border border-border-subtle text-xs font-medium text-text-secondary hover:text-text-primary"
+            >
+              انصراف
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-text-primary text-canvas text-xs font-medium hover:bg-text-primary/90 disabled:opacity-50"
+            >
+              <Save size={14} />
+              <span>{saving ? 'در حال ذخیره...' : 'ذخیره'}</span>
+            </button>
+          </div>
+        </form>
+      </AdminModal>
     </div>
   );
 };
